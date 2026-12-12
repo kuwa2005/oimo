@@ -213,9 +213,9 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
         })
         if (initial || !modelStore.ready) return initial
 
-        // No args/recent/config match: prefer Auto (free) so a clean install
-        // gets ordered free-model failover. Falls back to opencode/big-pickle
-        // if the virtual auto provider is missing. Xiaomi mimo is never implicit.
+        // No args/recent/config match: prefer Auto (free) (free models of providers the user
+        // connected). Falls back to big-pickle only when Zen is loaded, i.e. the user connected a
+        // Zen key / account. Xiaomi mimo is never implicit.
         const auto = sync.data.provider.find((p) => p.id === "auto")
         if (auto && "free" in auto.models) {
           return { providerID: "auto", modelID: "free" }

@@ -47,9 +47,8 @@ oimo
 ```
 
 The first launch guides you through configuration automatically. Supported options:
-- **OpenCode Zen (Auto Model free)** — `auto/free` in the model picker; Zen free pool + first-frame failover, zero config (see below)
+- **Auto Model (free)** — `auto/free` in the model picker; officially offered free models via your own API keys, with first-frame failover (see below)
 - **Xiaomi MiMo Platform** — OAuth login
-- **Codex (ChatGPT Pro/Plus)** — OpenAI OAuth login
 - **Import from Claude Code** — migrate existing authentication in one step
 - **Provider list** — connect catalog providers by API key, or OAuth where supported (e.g. xAI/Grok)
 - **Custom Provider** — add any OpenAI-compatible API in the TUI
@@ -148,9 +147,10 @@ Memory is injected automatically when a session resumes, so the agent does not n
 ### Auto Model (free)
 
 - **Public ID:** `auto/free` (picker label: **Auto Model (free)**)
-- **Zen free pool:** active free models on OpenCode Zen per [`models.dev`](https://models.dev/api.json) (**8** as of 2026-11, e.g. `big-pickle`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free`; deprecated IDs such as `mimo-v2.5-free` are excluded)
-- **First-frame failover:** before the first committed response, auto-advance on 429 / 5xx / overload (startup Big Pickle probe)
-- **Bonus candidates:** OpenRouter / NVIDIA NIM / Groq via `/free-setup` or `auto_free.fallbacks` when you add API keys
+- **Sanctioned use only:** free models that providers officially offer (OpenRouter `:free`, NVIDIA NIM, Groq, ...), used with an API key from **your own account**. Register via `/free-setup` or `auto_free.fallbacks`
+- **OpenCode Zen:** the anonymous free pool (`public` key) is meant for the official OpenCode client and is **not used**; Zen free models are candidates only when you connect your own Zen key / OpenCode account
+- **No client impersonation:** every provider sees `User-Agent: oimo/<version>`
+- **First-frame failover:** before the first committed response, auto-advance on 429 / 5xx / unavailable models
 - Details: [`docs/auto-free-fcc-sync.md`](docs/auto-free-fcc-sync.md) · validate order: `bun script/sync-zen-free-preferred-order.ts`
 
 ### Resume sessions (all projects)

@@ -26,7 +26,11 @@ export function isAutoFreeCandidateUnavailableError(error: unknown): boolean {
     msg.includes("not found") ||
     msg.includes("model_not_found") ||
     msg.includes("model not found") ||
-    msg.includes("does not exist")
+    msg.includes("does not exist") ||
+    // Zen: "Upstream request failed: Model is unavailable." / OpenRouter: "unavailable for free"
+    msg.includes("model is unavailable") ||
+    msg.includes("unavailable for free") ||
+    msg.includes("no endpoints found")
   ) {
     return true
   }

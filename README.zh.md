@@ -49,7 +49,6 @@ oimo
 首次启动自动引导配置。支持：
 - **OpenCode Zen（Auto Model 免费）** — 模型 ID `auto/free`（选择器：**Auto Model (免费)**）；Zen 免费池 + first-frame failover，零配置（见下文）
 - **小米 MiMo 平台** — OAuth 登录
-- **Codex（ChatGPT Pro/Plus）** — OpenAI OAuth 登录
 - **从 Claude Code 导入** — 一键迁移已有认证
 - **Provider 列表** — 通过 API Key 接入目录内厂商，部分支持 OAuth（如 xAI/Grok）
 - **自定义 Provider** — TUI 内添加任意 OpenAI 兼容 API

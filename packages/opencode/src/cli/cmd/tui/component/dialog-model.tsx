@@ -110,7 +110,7 @@ export function DialogModel(props: { providerID?: string }) {
             {
               value: { providerID: "auto", modelID: "free" },
               title: autoProvider.models["free"]?.name ?? "Auto (無料)",
-              description: "無料モデルを自動切替（Zen 等・キー不要）",
+              description: "登録済みプロバイダの公式無料モデルを自動切替（/free-setup でキー登録）",
               category: t("tui.dialog.model.free_no_config_category"),
               disabled: false,
               footer: "Free" as "Free" | "API" | undefined,

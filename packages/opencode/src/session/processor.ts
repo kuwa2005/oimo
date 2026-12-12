@@ -967,7 +967,7 @@ export const layer: Layer.Layer<
             })
             if (candidates.length === 0) {
               throw new Error(
-                "Auto Model (無料): 利用可能な無料モデルがありません。OpenCode Zen または無料 API キーを設定してください。",
+                "Auto Model (無料): 使える無料モデルがありません。/free-setup で OpenRouter・NVIDIA NIM・Groq などに自分のアカウントの API キーを登録してください。",
               )
             }
             slog.info("auto-free candidates", {

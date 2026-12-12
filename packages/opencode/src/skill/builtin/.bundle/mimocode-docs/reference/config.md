@@ -134,11 +134,11 @@ The trigger is the model's prompt capacity (`limit.input` when the provider publ
 
 ### Auto Model (free)
 
-Model ID `auto/free` (TUI: **Auto Model (free)**). Uses OpenCode Zen active free models (`cost.input === 0`, non-deprecated) with **first-frame failover** before the first committed response. Zen pool order: `zen-free-preferred-order.json` (sync check: `bun script/sync-zen-free-preferred-order.ts`). See repo `docs/auto-free-fcc-sync.md`.
+Model ID `auto/free` (TUI: **Auto Model (free)**). Uses free models that providers officially offer (OpenRouter `:free`, NVIDIA NIM, Groq, ...) through API keys from the user's own accounts (`/free-setup`), with **first-frame failover** before the first committed response. OpenCode Zen free models are used only when the user connected their own Zen key / account; the anonymous Zen pool is reserved for the official OpenCode client and is never used. oimo always identifies itself as `oimo/<version>`.
 
 | Key | Purpose |
 |-----|---------|
-| `auto_free.fallbacks` | Optional ordered `provider/model` list prepended before the Zen pool (FCC-synced catalog is the default seed) |
+| `auto_free.fallbacks` | Optional ordered `provider/model` list (FCC-synced catalog is the default seed); only models of connected providers are used |
 
 Bonus free providers (OpenRouter `:free`, Groq, NVIDIA NIM) require API keys — use `/free-setup` or set keys in auth.
 

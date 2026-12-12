@@ -47,9 +47,8 @@ oimo
 ```
 
 初回起動時に自動で設定を案内されます。対応しているオプション:
-- **OpenCode Zen（Auto Model 無料）** — `auto/free`（TUI: **Auto Model (無料)**）。Zen 無料プール + first-frame failover、設定不要（詳細は下記）
+- **Auto Model（無料）** — `auto/free`（TUI: **Auto Model (無料)**）。自分のアカウントの API キーで、各社が公式に提供する無料モデルを first-frame failover で使う（詳細は下記）
 - **Xiaomi MiMo プラットフォーム** — OAuth ログイン
-- **Codex (ChatGPT Pro/Plus)** — OpenAI OAuth ログイン
 - **Claude Code からのインポート** — 既存の認証をワンステップで移行
 - **プロバイダー一覧** — API キーでカタログプロバイダーに接続、または対応プロバイダーは OAuth（例: xAI/Grok）
 - **カスタムプロバイダー** — TUI 上で OpenAI 互換 API を追加
@@ -143,9 +142,10 @@ SQLite FTS5 全文検索を利用したセッション横断メモリ:
 ### Auto Model (無料)
 
 - **公開 ID:** `auto/free`（モデル選択: **Auto Model (無料)**）
-- **Zen 無料プール:** [`models.dev`](https://models.dev/api.json) の OpenCode active 無料モデル（2026-11 時点 **8 件**。例: `big-pickle`, `mimo-v2.6-flash-free`, `deepseek-v4.1-flash-free` 等。`mimo-v2.5-free` 等の deprecated ID は除外）
-- **first-frame failover:** 429 / 5xx / upstream 過負荷など、**最初の応答がコミットされる前**なら次の無料モデルへ自動切替（起動時は Big Pickle プローブ）
-- **ボーナス候補:** OpenRouter / NVIDIA NIM / Groq 等は `/free-setup` または `auto_free.fallbacks` で API キー設定時に追加
+- **正規の手順のみ:** OpenRouter（`:free` モデル）/ NVIDIA NIM / Groq など、各社が無料枠として公式に提供するモデルを、**自分で作成したアカウントの API キー**で使う。`/free-setup` または `auto_free.fallbacks` で登録
+- **OpenCode Zen:** 匿名の無料プール（`public` キー）は公式 OpenCode クライアント向けのため**使わない**。自分の Zen API キー / OpenCode アカウントを接続した場合のみ、その無料モデルを候補に含める
+- **公式クライアントの偽装はしない:** すべてのプロバイダへ `User-Agent: oimo/<版>` で正直に名乗る
+- **first-frame failover:** 429 / 5xx / 提供停止（unavailable）など、**最初の応答がコミットされる前**なら次の無料モデルへ自動切替
 - 詳細: [`docs/auto-free-fcc-sync.md`](docs/auto-free-fcc-sync.md) · 優先順検証: `bun script/sync-zen-free-preferred-order.ts`
 
 ### セッションの再開（全プロジェクト）

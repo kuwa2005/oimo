@@ -84,7 +84,23 @@ describe("auto-free.resolve", () => {
     ])
   })
 
-  test("appends all Zen free models with no user setup", () => {
+  test("never uses the anonymous Zen public pool (reserved for the official client)", () => {
+    const providers = {
+      opencode: {
+        options: { apiKey: "public" },
+        models: { "big-pickle": model("opencode", "big-pickle", 0), "glm-5-free": model("opencode", "glm-5-free", 0) },
+      },
+      openrouter: {
+        options: { apiKey: "sk-user" },
+        models: { "openai/gpt-oss-120b:free": model("openrouter", "openai/gpt-oss-120b:free", 0) },
+      },
+    }
+    const resolved = resolveAutoFreeCandidates({ providers })
+    expect(resolved.map((m) => `${m.providerID}/${m.id}`)).toEqual(["openrouter/openai/gpt-oss-120b:free"])
+    expect(resolveAutoFreeCandidates({ providers: { opencode: providers.opencode } })).toEqual([])
+  })
+
+  test("appends Zen free models when the user connected their own Zen key", () => {
     const providers = {
       opencode: {
         models: {
@@ -198,6 +214,18 @@ describe("auto-free.failover", () => {
       action: "advance",
       reason: "unavailable-pre-commit",
     })
+
+    // Zen 400 "Model is unavailable" and OpenRouter "unavailable for free" must try the next candidate.
+    const zenUnavailable = Object.assign(new Error("Upstream request failed: Model is unavailable."), { statusCode: 400 })
+    expect(classifyFailoverFailure(zenUnavailable, false, true)).toEqual({
+      action: "advance",
+      reason: "unavailable-pre-commit",
+    })
+    const notFree = Object.assign(
+      new Error("This model is unavailable for free. The paid version is available now"),
+      { statusCode: 400 },
+    )
+    expect(isAutoFreeFailoverAdvanceError(notFree)).toBe(true)
 
     const overloaded = new Error(
       "Streaming response failed: [502] Upstream error from Nvidia: Service temporarily overloaded",

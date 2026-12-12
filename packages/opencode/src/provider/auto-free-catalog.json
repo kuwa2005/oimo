@@ -15,11 +15,6 @@
       "note": "FCC PROVIDER_SMOKE_DEFAULT_MODELS nvidia_nim"
     },
     {
-      "ref": "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
-      "tier": "free",
-      "note": "FCC OPENROUTER_FREE_CLI_DEFAULT_MODELS"
-    },
-    {
       "ref": "openrouter/openai/gpt-oss-120b:free",
       "tier": "free",
       "note": "FCC OPENROUTER_FREE_CLI_DEFAULT_MODELS"

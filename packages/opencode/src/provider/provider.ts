@@ -341,8 +341,10 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
       // Prefer explicit Zen API key / Auth; else Console OAuth access token
       // (upstream SessionRunnerModel.apiKey uses credential.access).
       const apiKey = envKey || authKey || (typeof configKey === "string" ? configKey : undefined) || consoleToken
+      // The anonymous `public` pool is reserved for the official OpenCode client: oimo only loads Zen
+      // when the user connected their own Zen key / OpenCode account.
       return {
-        autoload: Object.keys(input.models).length > 0,
+        autoload: ok && Object.keys(input.models).length > 0,
         options: ok ? (apiKey ? { apiKey } : {}) : { apiKey: "public" },
       }
     }),

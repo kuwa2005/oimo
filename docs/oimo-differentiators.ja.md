@@ -153,7 +153,7 @@ Claude Code は Anthropic 公式のターミナルエージェントです。oim
 
 ## 5. Codex との差
 
-Codex（ChatGPT Pro/Plus 連携の OpenAI コーディング CLI）も **OAuth で oimo に接続可能** です。
+Codex（ChatGPT Pro/Plus 連携の OpenAI コーディング CLI）は公式クライアントです。oimo では ChatGPT サブスクリプションへの OAuth 接続は提供せず、OpenAI は API キーで利用します。
 
 ### Codex が強い領域
 

@@ -17,7 +17,6 @@ import { BusEvent } from "../bus/bus-event"
 import { Log } from "../util"
 import { createOpencodeClient } from "@mimo-ai/sdk"
 import { Flag } from "../flag/flag"
-import { CodexAuthPlugin } from "./codex"
 import { XaiAuthPlugin } from "./xai"
 import { MimoAuthPlugin, AnthropicProxyPlugin } from "./mimo"
 import { MimoFreeAuthPlugin } from "./mimo-free"
@@ -144,7 +143,6 @@ const INTERNAL_PLUGINS: PluginInstance[] = [
   MimoAuthPlugin,
   MimoFreeAuthPlugin,
   AnthropicProxyPlugin,
-  CodexAuthPlugin,
   XaiAuthPlugin,
   CopilotAuthPlugin,
   // gitlab/poe auth are external npm packages typed against the published

@@ -1,7 +1,7 @@
 /**
- * Free-tier providers that usually need a website account + API key
- * before Auto (free) can use their quota. OpenCode Zen public pool does NOT
- * need this — it works with apiKey "public" and no signup.
+ * Free-tier providers Auto (free) uses through the user's own account + API key —
+ * the sanctioned way to use their free quota. (The anonymous OpenCode Zen pool is
+ * reserved for the official OpenCode client and is not used.)
  */
 
 export type FreeSetupProvider = {
@@ -26,7 +26,6 @@ export const FREE_SETUP_PROVIDERS: FreeSetupProvider[] = [
     signupUrl: "https://openrouter.ai/keys",
     envHint: "OPENROUTER_API_KEY",
     unlocks: [
-      "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
       "openrouter/openai/gpt-oss-120b:free",
       "openrouter/poolside/laguna-m.1:free",
     ],

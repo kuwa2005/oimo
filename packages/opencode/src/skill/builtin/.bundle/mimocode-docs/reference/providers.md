@@ -5,7 +5,6 @@ Read this reference whenever a request involves a provider, model, API key, base
 ## Sign-in options (TUI login dialog / `/connect`)
 
 - **Xiaomi MiMo Platform** — OAuth device flow (recommended).
-- **Codex (ChatGPT Pro/Plus)** — OpenAI OAuth login.
 - **Import from Claude Code** — reads API keys from `~/.claude/settings*.json`.
 - **xAI (Grok)** — OAuth login, provider id `xai`.
 - **Other catalog providers** — API-key entry (e.g. OpenRouter), plus **+ Custom provider** for any OpenAI-compatible endpoint.

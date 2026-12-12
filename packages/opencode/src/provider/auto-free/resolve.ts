@@ -6,8 +6,8 @@ import { catalog, looksFreeTier, type AutoFreeCandidate } from "./catalog"
 export type AutoFreeResolveInput = {
   /** User override from config.auto_free.fallbacks */
   fallbacks?: string[]
-  /** Loaded providers keyed by id */
-  providers: Record<string, { models: Record<string, Model> }>
+  /** Loaded providers keyed by id (options carry the provider's credential) */
+  providers: Record<string, { models: Record<string, Model>; options?: Record<string, unknown> }>
 }
 
 /**
@@ -26,10 +26,21 @@ function parseRef(ref: string) {
   return { providerID: ProviderID.make(providerID), modelID: ModelID.make(rest.join("/")) }
 }
 
+/**
+ * OpenCode Zen without the user's own key/account runs on the anonymous `public` pool, which Zen
+ * reserves for the official OpenCode client. Auto (free) only uses providers the user connected.
+ */
+function usable(providers: AutoFreeResolveInput["providers"], providerID: string) {
+  const provider = providers[providerID]
+  if (!provider) return undefined
+  if (provider.options?.apiKey === "public") return undefined
+  return provider
+}
+
 function lookup(providers: AutoFreeResolveInput["providers"], ref: string): Model | undefined {
   const parsed = parseRef(ref)
   if (!parsed) return undefined
-  const provider = providers[parsed.providerID]
+  const provider = usable(providers, parsed.providerID)
   if (!provider) return undefined
   const model = provider.models[parsed.modelID]
   if (!model) return undefined
@@ -52,7 +63,7 @@ function appendZenFreePool(
   seen: Set<string>,
   out: Model[],
 ) {
-  const zen = providers["opencode"]
+  const zen = usable(providers, "opencode")
   if (!zen) return
   const free = Object.values(zen.models)
     .filter((m) => m.cost.input === 0 && m.status !== "deprecated" && m.id !== "big-pickle-api")
@@ -73,12 +84,13 @@ function appendZenFreePool(
 /**
  * Build ordered upstream candidates for Auto (free).
  *
- * 1. User `auto_free.fallbacks` or FCC-synced catalog (keyed providers when available)
- * 2. **All loaded OpenCode Zen free models** (cost.input === 0) — zero-config, no API key
- * 3. Last resort: big-pickle if somehow still empty
+ * 1. User `auto_free.fallbacks` or the catalog — free models of providers the user connected
+ *    with their own account / API key (OpenRouter `:free`, NVIDIA NIM, Groq, ...)
+ * 2. OpenCode Zen free models (cost.input === 0) — only with the user's own Zen key / account
+ * 3. Last resort: big-pickle under the same condition
  *
- * Only models that are currently loaded are kept. Zen free models autoload with
- * `apiKey: "public"`, so a clean install gets a long free failover chain with no setup.
+ * The anonymous Zen `public` pool is never used: it is meant for the official OpenCode client.
+ * With nothing connected the list is empty and the caller points the user at free setup.
  */
 export function resolveAutoFreeCandidates(input: AutoFreeResolveInput): Model[] {
   const seen = new Set<string>()
