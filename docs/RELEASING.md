@@ -133,15 +133,9 @@ Node 20 系 (`@v4` / `@v2`) は GitHub が warning annotation を付けるため
 
 公式インストールは **curl / irm インストーラー → GitHub Releases アセット** のみです。
 
-**リポジトリは非公開（2026-11-29〜）です。** 匿名の `raw.githubusercontent.com` / `releases/download` は 404 になるため、
-インストーラー（`install` / `install.ps1`）と `oimo upgrade` は GitHub トークン（`GH_TOKEN` / `GITHUB_TOKEN`、
-なければ `gh auth token`）で GitHub API から取得します:
-
-```bash
-gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash
-```
-
-リリース後の確認では、トークン付きで最新版が解決されること（`gh api repos/kuwa2005/oimo/releases/latest -q .tag_name`）を見ます。
+リポジトリは公開です（2026-11-29〜12-12 の一時非公開期間を経て再公開）。非公開に戻した場合でも、インストーラー
+（`install` / `install.ps1`）と `oimo upgrade` は GitHub トークン（`GH_TOKEN` / `GITHUB_TOKEN`、なければ `gh auth token`）
+で GitHub API から取得できます。非公開中は Actions の実行時間・保存容量が無料枠を消費する点に注意（v0.4.0 は保存容量上限で一度失敗）。
 上流の `@mimo-ai/cli` npm パッケージとは無関係です。
 
 ## FDS ミラー (任意)

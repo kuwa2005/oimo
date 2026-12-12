@@ -13,7 +13,9 @@
 .LINK
     https://github.com/kuwa2005/oimo
 .EXAMPLE
-    # Private repository: pass a GitHub token (GitHub CLI) as $env:GH_TOKEN
+    irm https://raw.githubusercontent.com/kuwa2005/oimo/main/install.ps1 | iex
+.EXAMPLE
+    # Private fork / rate-limited: pass a GitHub token (GitHub CLI) as $env:GH_TOKEN
     $env:GH_TOKEN = (gh auth token); gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex
 .EXAMPLE
     $env:GH_TOKEN = (gh auth token); $env:VERSION = "0.1.0"; gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex

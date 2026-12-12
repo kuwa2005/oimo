@@ -20,12 +20,14 @@ Options:
         --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
 
 Environment:
-    GH_TOKEN / GITHUB_TOKEN  GitHub token with read access (required while the repository is private)
+    GH_TOKEN / GITHUB_TOKEN  Optional GitHub token (needed only if the repository is private)
     OIMO_BASE_URL            Override the download base URL (default: https://github.com/<repo>)
 
-Examples (private repository — uses the GitHub CLI token):
+Examples:
+    curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash
+    curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash -s -- --version 0.1.0
+    # Private fork / rate-limited: read through the GitHub API with a token
     gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash
-    gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash -s -- --version 0.1.0
     ./install --binary /path/to/oimo
 EOF
 }

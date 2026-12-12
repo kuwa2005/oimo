@@ -68,6 +68,8 @@ jobs:
             packages/opencode/dist/*.tar.gz
             packages/opencode/dist/*.zip
           if-no-files-found: error
+          # Only the assemble job reads these; the release keeps its own copy of every asset.
+          retention-days: 1
 
   assemble:
     needs: build-cli

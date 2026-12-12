@@ -282,7 +282,7 @@ export const layer: Layer.Layer<Service, never, HttpClient.HttpClient | ChildPro
           return yield* new UpgradeFailedError({
             stderr:
               `Unsupported install method: ${m}. This fork distributes via GitHub Releases only. ` +
-              `Reinstall with: gh api repos/${RELEASE_REPO}/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash`,
+              `Reinstall with: curl -fsSL https://raw.githubusercontent.com/${RELEASE_REPO}/main/install | bash`,
           })
         }
         const result = yield* upgradeCurl(target)
