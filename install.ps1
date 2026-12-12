@@ -12,9 +12,10 @@
 .LINK
     https://github.com/kuwa2005/oimo
 .EXAMPLE
-    irm https://raw.githubusercontent.com/kuwa2005/oimo/main/install.ps1 | iex
+    # Private repository: pass a GitHub token (GitHub CLI) as $env:GH_TOKEN
+    $env:GH_TOKEN = (gh auth token); gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex
 .EXAMPLE
-    $env:VERSION = "0.1.0"; irm https://raw.githubusercontent.com/kuwa2005/oimo/main/install.ps1 | iex
+    $env:GH_TOKEN = (gh auth token); $env:VERSION = "0.1.0"; gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex
 #>
 param(
     [String] $Version,
@@ -87,8 +88,21 @@ if ($NeedsBaseline) { $Target = "$Target-baseline" }
 
 $Repo = if ($env:GH_REPO) { $env:GH_REPO } else { "kuwa2005/oimo" }
 $BaseUrl = if ($env:OIMO_BASE_URL) { $env:OIMO_BASE_URL } else { "https://github.com/$Repo" }
+$Token = if ($env:GH_TOKEN) { $env:GH_TOKEN } elseif ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } else { $null }
+$ApiRelease = $null
 
-if (-not $Version) {
+if ($Token -and -not $env:OIMO_BASE_URL) {
+    # Private repository: resolve the release and download assets through the API with the token.
+    $TagPath = if ($Version) { "tags/v$($Version.TrimStart('v'))" } else { "latest" }
+    try {
+        $ApiRelease = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/$TagPath" -Headers @{
+            Authorization = "Bearer $Token"; Accept = "application/vnd.github+json"
+        }
+        $Version = $ApiRelease.tag_name.Trim().TrimStart('v')
+    } catch {
+        Write-Err "Failed to fetch release information with GH_TOKEN. Check that the token can read $Repo."
+    }
+} elseif (-not $Version) {
     try {
         $Release = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest"
         $Version = $Release.tag_name.Trim().TrimStart('v')
@@ -138,6 +152,13 @@ if (-not $Staging) {
 
 $Filename = "oimo-$Target.zip"
 $Url = "$BaseUrl/releases/download/v$Version/$Filename"
+$AssetHeaders = @{}
+if ($ApiRelease) {
+    $Asset = $ApiRelease.assets | Where-Object { $_.name -eq $Filename } | Select-Object -First 1
+    if (-not $Asset) { Write-Err "$Filename not found in release v$Version." }
+    $Url = $Asset.url
+    $AssetHeaders = @{ Authorization = "Bearer $Token"; Accept = "application/octet-stream" }
+}
 
 Write-Host ""
 Write-Host "Installing " -NoNewline -ForegroundColor DarkGray
@@ -151,7 +172,9 @@ $ZipPath = Join-Path $TmpDir $Filename
 
 try {
     $curlExe = Get-Command curl.exe -ErrorAction SilentlyContinue
-    if ($curlExe) {
+    if ($ApiRelease) {
+        Invoke-WebRequest -Uri $Url -OutFile $ZipPath -UseBasicParsing -Headers $AssetHeaders
+    } elseif ($curlExe) {
         & curl.exe -fSL -o $ZipPath $Url
         if ($LASTEXITCODE -ne 0) { throw "curl.exe failed with exit code $LASTEXITCODE" }
     } else {
@@ -165,8 +188,12 @@ try {
 # Verify checksum when available (existing releases may not ship SHA256SUMS)
 $SumsPath = Join-Path $TmpDir "SHA256SUMS"
 $SumsUrl = "$BaseUrl/releases/download/v$Version/SHA256SUMS"
+if ($ApiRelease) {
+    $SumsAsset = $ApiRelease.assets | Where-Object { $_.name -eq "SHA256SUMS" } | Select-Object -First 1
+    if ($SumsAsset) { $SumsUrl = $SumsAsset.url }
+}
 try {
-    Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing -ErrorAction Stop
+    Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing -ErrorAction Stop -Headers $AssetHeaders
     $Expected = Get-Content $SumsPath |
         Where-Object { $_ -match "\s$([regex]::Escape($Filename))$" } |
         ForEach-Object { ($_ -split '\s+')[0] } |

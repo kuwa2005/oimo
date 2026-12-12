@@ -121,7 +121,7 @@ Cursor は **エディタが本体** の Agent です。oimo は **ターミナ�
 
 - **サーバ上のみ `oimo serve`、手元は `oimo attach`** — SSH 先の重い TUI を避けられる（[README](../README.md) 参照）
 - **evolve 閉ループ** — 運用摩擦をスキル・ルール・backlog に変換（IDE 外の資産）
-- **Auto(無料)** — API キーなしで Zen 無料プールを failover（Cursor のモデル選択とは別レイヤ）
+- **Auto(無料)** — 自分のアカウントの API キーで、各社公式の無料モデルを failover（Cursor のモデル選択とは別レイヤ）
 - **Compose** — 仕様→実装→検証の段階オーケストレーションを CLI ワークフローとして固定
 - **マルチリポ** — 1 セッションで複数 Git ルートをスコープ付きで操作
 - **SE / FDE** — 要件/方針ロック後にノンストップ実装。TUI に phase / gate / test 予算 / stop reason を構造化表示
@@ -163,7 +163,7 @@ Codex（ChatGPT Pro/Plus 連携の OpenAI コーディング CLI）は公式ク�
 ### oimo が強い領域
 
 - **マルチプロバイダー** — Codex だけでなく Claude / MiMo / カスタム OpenAI 互換を同一セッション運用
-- **Auto(無料)** — サブスク外の Zen 無料プールを first-frame failover（502/429 等の transient も router 側で処理）
+- **Auto(無料)** — サブスク外で、自分の API キーを登録した各社公式の無料モデルを first-frame failover
 - **記憶・evolve・Compose・自律証跡** — Codex セッションをまたいだプロジェクト知識と完了判定の保持
 - **マルチリポ** — モノレポ / 複数サービス repo の横断
 
@@ -195,7 +195,7 @@ Codex（ChatGPT Pro/Plus 連携の OpenAI コーディング CLI）は公式ク�
 ### 6.2 Auto Model (無料)
 
 - 公開 ID: `auto/free`（TUI: **Auto Model (無料)**）
-- OpenCode Zen の **active 無料 8 モデル**（2026-11、`models.dev` 準拠）を zero-config で候補化
+- 自分のアカウントで接続したプロバイダ（OpenRouter `:free` / NVIDIA NIM / Groq 等、Zen は自分のキー接続時のみ）の公式無料モデルを候補化。匿名 Zen プールと公式クライアント偽装は使わない
 - 優先順: `packages/opencode/src/provider/zen-free-preferred-order.json`（`bun script/sync-zen-free-preferred-order.ts`）
 - **first-frame failover** — 429 / 5xx / upstream 過負荷等、コミット前なら次モデルへ（[auto-free-fcc-sync.md](./auto-free-fcc-sync.md)）
 - FCC 由来 OpenRouter / NVIDIA / Groq は API キー設定時にボーナス候補

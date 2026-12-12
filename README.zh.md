@@ -28,14 +28,16 @@ Open Mimo Code 是一个终端原生的 AI 编程助手。它能读写代码、�
 
 **macOS / Linux**（一键安装）:
 
+> **仓库为私有。** 安装前需使用可读取本仓库的 GitHub 账号登录 [GitHub CLI](https://cli.github.com/)（`gh auth login`），也可通过 `GH_TOKEN` / `GITHUB_TOKEN` 传入令牌。`oimo upgrade` 使用同一令牌。
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash
+gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash
 ```
 
 **Windows PowerShell**（一键安装）:
 
 ```powershell
-powershell -ep Bypass -c "irm https://raw.githubusercontent.com/kuwa2005/oimo/main/install.ps1 | iex"
+$env:GH_TOKEN = (gh auth token); gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex
 ```
 
 发行渠道仅为 GitHub Releases 二进制（与上游 `@mimo-ai/*` npm 包无关）。

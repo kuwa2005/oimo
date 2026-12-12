@@ -32,7 +32,7 @@ FCC_ROOT=/home/ubuntu/workspace/free-claude-code bun script/sync-auto-free-catal
 
 1. 新しい FCC provider_id が未マップで warn されていないか → マップに追加するか意図的スキップか
 2. 候補に有料モデルが混入していないか（`:free` / Zen `cost.input===0` / 明示 note）
-3. `opencode/big-pickle` が先頭付近に残っているか（ゼロ設定動作）
+3. 匿名プールや公式クライアント偽装に依存する候補・ヘッダーが入っていないか
 4. ToS 非準拠・スクレイプ系 endpoint を入れていないか（FCC 方針に合わせる）
 
 ## ランタイム上書き
@@ -50,37 +50,18 @@ FCC_ROOT=/home/ubuntu/workspace/free-claude-code bun script/sync-auto-free-catal
 }
 ```
 
-設定がある場合はカタログの先頭列より優先。その後も **ロード済みの OpenCode Zen 無料モデル（`cost.input === 0`）は自動で末尾に追加**される。
+設定がある場合はカタログの先頭列より優先。使われるのは、**利用者が自分のアカウントで接続したプロバイダ**のモデルだけ。
 
-## ゼロ設定で使えるもの
+## 正規の手順だけを使う（2026-12 方針変更）
 
-キーやログインなしでも、OpenCode Zen の無料プール（`apiKey: "public"`）上の **active な無料モデル**（`cost.input === 0` かつ `status !== deprecated`）が Auto(無料) の候補になる。設定不要で first-frame フォールバックが効く。
+Auto(無料) は「各社が無料枠として公式に提供しているモデルを、利用者自身のアカウントと API キーで使う」モードである。
 
-[`models.dev`](https://models.dev/api.json) のトップレベル `opencode.models`（旧 `providers.opencode.models` も sync スクリプトが許容）を正とする。2026-11 時点の active 無料 **11 件**（試行優先順は [`zen-free-preferred-order.json`](../packages/opencode/src/provider/zen-free-preferred-order.json) → [`ZEN_FREE_PREFERRED_ORDER`](../packages/opencode/src/provider/auto-free/resolve.ts)）:
+- **使うもの:** OpenRouter の `:free` モデル、NVIDIA NIM、Groq など。`/free-setup` または `auto_free.fallbacks` で、自分で作成したアカウントの API キーを登録したプロバイダだけが候補になる。
+- **OpenCode Zen:** 匿名の無料プール（`apiKey: "public"`）は公式 OpenCode クライアント向けのため**使わず、読み込みもしない**。自分の Zen API キー / OpenCode アカウントを接続したときだけ、その無料モデル（`cost.input === 0`、非 deprecated）を候補に加える。試行順は [`zen-free-preferred-order.json`](../packages/opencode/src/provider/zen-free-preferred-order.json)。
+- **名乗り:** すべてのプロバイダへ `User-Agent: oimo/<版>` で正直に名乗る。公式クライアントを示すヘッダー（`opencode/<semver>` UA、`x-opencode-client` 等）は送らない。
+- **候補がゼロのとき:** 「/free-setup で API キーを登録してください」と案内して停止する。
 
-| 試行順 | model id | メモ |
-|--------|----------|------|
-| 1 | `big-pickle` | FCC 先頭・起動時プローブ |
-| 2 | `mimo-v2.6-flash-free` | Zen 無料 MiMo（v2.5-free は deprecated） |
-| 3 | `deepseek-v4.1-flash-free` | |
-| 4 | `nemotron-3.5-lightning-free` | |
-| 5 | `nemotron-3.5-super-vl-free` | |
-| 6 | `glm-5.3-flash-free` | |
-| 7 | `flint-40b-free` | |
-| 8 | `beam-free` | |
-| 9 | `crouton-alpha-free` | 2026-11 models.dev 追加 |
-| 10 | `iceman-free` | |
-| 11 | `inkling-2-small-free` | |
-
-検証: `bun script/sync-zen-free-preferred-order.ts`（`--write` で models.dev から stale 削除 + 新規 active を末尾追記）。
-
-**Failover:** Zen の `FreeUsageLimitError`（429）は Auto(無料) では次の無料候補へ進み、全候補を使い切ったときだけ Go アップセルを表示する（単一モデルで即アップセルしない）。
-
-`big-pickle` は起動時プローブとカタログ prior で先頭を維持。他 7 件は Zen プールから自動追加され、上記順で failover する。
-
-**MiMo について:** Xiaomi 直 API（`api.xiaomimimo.com` free-ai）や旧 `mimo-auto` / `mimo-free` は別枠（多く終了・403）。**ゼロ設定の無料 MiMo は Zen の `mimo-v2.6-flash-free`**。`mimo-v2.5-free` / `mimo-v2-flash-free` 等は models.dev 上 `deprecated`。
-
-FCC 由来の OpenRouter / NVIDIA / Groq などは、利用者がキーを入れたときだけ候補に乗る（ボーナス）。
+**Failover:** 429 / 5xx / 過負荷 / 提供停止（"Model is unavailable"、"unavailable for free"）は、最初の応答がコミットされる前なら次の無料候補へ進む。
 
 ## アカウント＋APIキー設定ヘルパー
 

@@ -147,17 +147,34 @@ export const layer: Layer.Layer<Service, never, HttpClient.HttpClient | ChildPro
       //   return "opencode"
       // })
 
+      // The release repository is private: read it through the GitHub API with a token
+      // (GH_TOKEN / GITHUB_TOKEN, else the GitHub CLI login). Empty when none is available.
+      const githubToken = Effect.fnUntraced(function* () {
+        const env = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
+        if (env) return env
+        return (yield* text(["gh", "auth", "token"])).trim()
+      })
+
+      const installScriptRequest = (name: "install" | "install.ps1", token: string) => {
+        if (process.env.MIMOCODE_INSTALL_SCRIPT_URL) return HttpClientRequest.get(process.env.MIMOCODE_INSTALL_SCRIPT_URL)
+        if (!token) return HttpClientRequest.get(`https://raw.githubusercontent.com/${RELEASE_REPO}/main/${name}`)
+        return HttpClientRequest.get(`https://api.github.com/repos/${RELEASE_REPO}/contents/${name}`).pipe(
+          HttpClientRequest.setHeaders({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw" }),
+        )
+      }
+
       const upgradeCurl = Effect.fnUntraced(
         function* (target: string) {
           if (process.platform === "win32") {
             return yield* upgradeCurlWindows(target)
           }
-          const response = yield* httpOk.execute(HttpClientRequest.get(process.env.MIMOCODE_INSTALL_SCRIPT_URL ?? `https://raw.githubusercontent.com/${RELEASE_REPO}/main/install`))
+          const token = yield* githubToken()
+          const response = yield* httpOk.execute(installScriptRequest("install", token))
           const body = yield* response.text
           const bodyBytes = new TextEncoder().encode(body)
           const proc = ChildProcess.make("bash", [], {
             stdin: Stream.make(bodyBytes),
-            env: { VERSION: target },
+            env: { VERSION: target, ...(token ? { GH_TOKEN: token } : {}) },
             extendEnv: true,
           })
           const handle = yield* spawner.spawn(proc)
@@ -178,10 +195,26 @@ export const layer: Layer.Layer<Service, never, HttpClient.HttpClient | ChildPro
         const stageDir = path.join(os.tmpdir(), `oimo_upgrade_${pid}`)
 
         // Download new version to staging dir (reuses install.ps1 logic)
-        const installScriptUrl = process.env.MIMOCODE_INSTALL_SCRIPT_URL ?? `https://raw.githubusercontent.com/${RELEASE_REPO}/main/install.ps1`
+        const token = yield* githubToken()
+        const privateRepo = Boolean(token) && !process.env.MIMOCODE_INSTALL_SCRIPT_URL
+        const installScriptUrl =
+          process.env.MIMOCODE_INSTALL_SCRIPT_URL ??
+          (privateRepo
+            ? `https://api.github.com/repos/${RELEASE_REPO}/contents/install.ps1`
+            : `https://raw.githubusercontent.com/${RELEASE_REPO}/main/install.ps1`)
+        const fetchScript = privateRepo
+          ? 'irm -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github.raw" } $env:INSTALL_SCRIPT_URL | iex'
+          : "irm $env:INSTALL_SCRIPT_URL | iex"
         const downloadResult = yield* run(
-          ["powershell.exe", "-NoProfile", "-NonInteractive", "-ep", "Bypass", "-c", "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; irm $env:INSTALL_SCRIPT_URL | iex"],
-          { env: { MIMOCODE_INSTALL_DIR: stageDir, VERSION: target, INSTALL_SCRIPT_URL: installScriptUrl } },
+          ["powershell.exe", "-NoProfile", "-NonInteractive", "-ep", "Bypass", "-c", `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ${fetchScript}`],
+          {
+            env: {
+              MIMOCODE_INSTALL_DIR: stageDir,
+              VERSION: target,
+              INSTALL_SCRIPT_URL: installScriptUrl,
+              ...(token ? { GH_TOKEN: token } : {}),
+            },
+          },
         )
         if (downloadResult.code !== 0) return downloadResult
 
@@ -220,6 +253,17 @@ export const layer: Layer.Layer<Service, never, HttpClient.HttpClient | ChildPro
           // Follow redirects (-L) and use url_effective: renamed repos
           // (e.g. OpenMimoCode → oimo) insert an intermediate 301 whose
           // Location ends in /latest, which %{redirect_url} alone would misparse.
+          const token = yield* githubToken()
+          if (token) {
+            const response = yield* httpOk.execute(
+              HttpClientRequest.get(`https://api.github.com/repos/${RELEASE_REPO}/releases/latest`).pipe(
+                HttpClientRequest.setHeaders({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }),
+              ),
+            )
+            const release = (yield* response.json) as { tag_name?: string }
+            const tagged = release.tag_name?.replace(/^v/, "") ?? ""
+            if (/^\d+\.\d+\.\d+/.test(tagged)) return tagged
+          }
           const url = `https://github.com/${RELEASE_REPO}/releases/latest`
           const final = (
             yield* text(["curl", "-fsSIL", "-o", "/dev/null", "-w", "%{url_effective}", url])
@@ -238,7 +282,7 @@ export const layer: Layer.Layer<Service, never, HttpClient.HttpClient | ChildPro
           return yield* new UpgradeFailedError({
             stderr:
               `Unsupported install method: ${m}. This fork distributes via GitHub Releases only. ` +
-              `Reinstall with: curl -fsSL https://raw.githubusercontent.com/${RELEASE_REPO}/main/install | bash`,
+              `Reinstall with: gh api repos/${RELEASE_REPO}/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash`,
           })
         }
         const result = yield* upgradeCurl(target)

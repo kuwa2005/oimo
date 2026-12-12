@@ -20,16 +20,35 @@ Options:
         --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
 
 Environment:
+    GH_TOKEN / GITHUB_TOKEN  GitHub token with read access (required while the repository is private)
     OIMO_BASE_URL            Override the download base URL (default: https://github.com/<repo>)
 
-Examples:
-    curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash
-    curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash -s -- --version 0.1.0
+Examples (private repository — uses the GitHub CLI token):
+    gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash
+    gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash -s -- --version 0.1.0
     ./install --binary /path/to/oimo
 EOF
 }
 
 requested_version=${VERSION:-}
+gh_token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+release_json=""
+
+# API URL of a release asset by file name (private repos download assets via the API).
+asset_api_url() {
+    printf '%s' "$release_json" | awk -v want="$1" '
+        /"url": *"https:\/\/api\.github\.com\/repos\/.*\/releases\/assets\/[0-9]+"/ { match($0, /https:[^"]+/); last = substr($0, RSTART, RLENGTH) }
+        /"name": *"/ { match($0, /"name": *"[^"]+"/); n = substr($0, RSTART, RLENGTH); sub(/"name": *"/, "", n); sub(/"$/, "", n); if (n == want && last != "") { print last; exit } }'
+}
+
+# curl with the token and octet-stream Accept when downloading private assets.
+fetch() {
+    if [ -n "$gh_token" ] && [ -n "$release_json" ]; then
+        curl -H "Authorization: Bearer $gh_token" -H "Accept: application/octet-stream" "$@"
+        return
+    fi
+    curl "$@"
+}
 no_modify_path=false
 binary_path=""
 
@@ -190,7 +209,24 @@ else
     base_url="${OIMO_BASE_URL:-https://github.com/$repo}"
     specific_version=""
 
-    if [ -z "$requested_version" ]; then
+    if [ -n "$gh_token" ] && [ -z "${OIMO_BASE_URL:-}" ]; then
+        # Private repository: resolve the release and its assets through the API with the token.
+        tag_path="latest"
+        [ -n "$requested_version" ] && tag_path="tags/v${requested_version#v}"
+        release_json=$(curl -fsSL -H "Authorization: Bearer $gh_token" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$repo/releases/$tag_path" 2>/dev/null || true)
+        specific_version=$(printf '%s' "$release_json" | grep -oE '"tag_name": *"[^"]+"' | head -1 | sed -E 's/.*"v?([^"]+)"$/\1/')
+        if [ -z "$specific_version" ]; then
+            echo -e "${RED}Failed to fetch release information with GH_TOKEN${NC}"
+            echo -e "${MUTED}Check that the token can read $repo (gh auth status) and that the release exists.${NC}"
+            exit 1
+        fi
+        url=$(asset_api_url "$filename")
+        if [ -z "$url" ]; then
+            echo -e "${RED}Error: $filename not found in release v${specific_version}${NC}"
+            exit 1
+        fi
+    elif [ -z "$requested_version" ]; then
         # /releases/latest redirects to the latest tag. Repos without releases
         # redirect to the plain /releases listing instead, so only trust the
         # redirect when it actually points at a tag.
@@ -351,7 +387,8 @@ verify_checksum() {
     local dir="$2"
     local sums_file="$dir/SHA256SUMS"
     local sums_url="$base_url/releases/download/v${specific_version}/SHA256SUMS"
-    if ! curl -fsSL -o "$sums_file" "$sums_url" 2>/dev/null; then
+    [ -n "$release_json" ] && sums_url=$(asset_api_url "SHA256SUMS")
+    if [ -z "$sums_url" ] || ! fetch -fsSL -o "$sums_file" "$sums_url" 2>/dev/null; then
         print_message warning "${ORANGE}Warning: SHA256SUMS not found for v${specific_version}; skipping checksum verification${NC}"
         return 0
     fi
@@ -383,7 +420,9 @@ download_and_install() {
     local tmp_dir="${TMPDIR:-/tmp}/oimo_install_$$"
     mkdir -p "$tmp_dir"
 
-    if [[ "$os" == "windows" ]] || ! [ -t 2 ] || ! download_with_progress "$url" "$tmp_dir/$filename"; then
+    if [ -n "$release_json" ]; then
+        fetch -fL -# -o "$tmp_dir/$filename" "$url"
+    elif [[ "$os" == "windows" ]] || ! [ -t 2 ] || ! download_with_progress "$url" "$tmp_dir/$filename"; then
         # Fallback to standard curl on Windows, non-TTY environments, or if custom progress fails
         curl -# -L -o "$tmp_dir/$filename" "$url"
     fi

@@ -28,14 +28,16 @@ OpenCode Zen is built in as a free default channel: **no API key** for the activ
 
 **macOS / Linux** (one-line install):
 
+> **The repository is private.** Installing requires the [GitHub CLI](https://cli.github.com/) logged in (`gh auth login`) with an account that can read this repository; a token can also be passed as `GH_TOKEN` / `GITHUB_TOKEN`. `oimo upgrade` uses the same token.
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kuwa2005/oimo/main/install | bash
+gh api repos/kuwa2005/oimo/contents/install -H "Accept: application/vnd.github.raw" | GH_TOKEN=$(gh auth token) bash
 ```
 
 **Windows PowerShell** (one-line install):
 
 ```powershell
-powershell -ep Bypass -c "irm https://raw.githubusercontent.com/kuwa2005/oimo/main/install.ps1 | iex"
+$env:GH_TOKEN = (gh auth token); gh api repos/kuwa2005/oimo/contents/install.ps1 -H "Accept: application/vnd.github.raw" | Out-String | iex
 ```
 
 Distribution is GitHub Releases binaries only (unrelated to upstream `@mimo-ai/*` npm packages).
